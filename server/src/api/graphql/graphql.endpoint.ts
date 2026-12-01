@@ -14,6 +14,8 @@ export const graphqlEndpoint = http({
   children: [
     graphql({
       path: '/',
+      // Thrown errors go to the HTTP error handlers, the one place that logs and classifies them.
+      rethrowResolverErrors: true,
       resolvers: [
         RoomQueryResolver,
         ReservationQueryResolver,

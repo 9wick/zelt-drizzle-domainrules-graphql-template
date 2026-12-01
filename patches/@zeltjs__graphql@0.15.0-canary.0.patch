@@ -11,3 +11,127 @@ index a2029b7b7cafcc74f6ff42484d21c133e9e3286a..7d6922a6fa3a83e5990a9c63740fb12a
  			sourceFile: classNode.getSourceFile(),
  			checker,
  			ts,
+diff --git a/dist/graphql-child.lib-20ZVOmST.js b/dist/graphql-child.lib-20ZVOmST.js
+index 10914b68f1b1fd6492296ae3d464d7b81a886b16..10882da5c7a5f91a6a7799ecaed2e05cbc63a439 100644
+--- a/dist/graphql-child.lib-20ZVOmST.js
++++ b/dist/graphql-child.lib-20ZVOmST.js
+@@ -300,13 +300,21 @@ const operationStatus = (status, contentType, requestError) => {
+ 	if (requestError && status === 200 && contentType?.startsWith("application/graphql-response+json")) return 400;
+ 	return httpStatus(status);
+ };
++const thrownByResolver = (error) => {
++	const original = error.originalError;
++	return original instanceof Error && !(original instanceof GraphQLError) && !(original instanceof GraphqlArgsValidationError) ? original : void 0;
++};
+ const handleGraphqlHttpRequest = async (options) => {
+-	const { request, captured, execution } = options;
++	const { request, captured, execution, rethrowResolverErrors } = options;
+ 	let requestError = false;
+ 	const [body, init] = await createHandler({
+ 		schema: execution.schema,
+ 		execute: async (args) => {
+ 			const result = await execution.execute(args, captured);
++			if (rethrowResolverErrors) {
++				const thrown = result.errors?.map(thrownByResolver).find((error) => error !== void 0);
++				if (thrown !== void 0) throw thrown;
++			}
+ 			requestError = result.data === void 0 && Boolean(result.errors?.length);
+ 			return result;
+ 		},
+@@ -1304,6 +1312,7 @@ var GraphqlHttpFeature = class {
+ 		return entry.runtime;
+ 	}
+ 	createController() {
++		const rethrowResolverErrors = this.options.rethrowResolverErrors === true;
+ 		class GraphqlEndpointController {
+ 			async handle(req = request()) {
+ 				const captured = captureContext();
+@@ -1313,7 +1322,8 @@ var GraphqlHttpFeature = class {
+ 				return handleGraphqlHttpRequest({
+ 					request: req,
+ 					captured,
+-					execution: state.execution
++					execution: state.execution,
++					rethrowResolverErrors
+ 				});
+ 			}
+ 		}
+diff --git a/dist/graphql-child.lib-65jlcwr4.cjs b/dist/graphql-child.lib-65jlcwr4.cjs
+index a3572876b2f6a5dea43ebdd4aeb25976b22ceb68..bc53b33555f667b0ca4d2727b08550f958c2455d 100644
+--- a/dist/graphql-child.lib-65jlcwr4.cjs
++++ b/dist/graphql-child.lib-65jlcwr4.cjs
+@@ -322,13 +322,21 @@ const operationStatus = (status, contentType, requestError) => {
+ 	if (requestError && status === 200 && contentType?.startsWith("application/graphql-response+json")) return 400;
+ 	return httpStatus(status);
+ };
++const thrownByResolver = (error) => {
++	const original = error.originalError;
++	return original instanceof Error && !(original instanceof graphql.GraphQLError) && !(original instanceof GraphqlArgsValidationError) ? original : void 0;
++};
+ const handleGraphqlHttpRequest = async (options) => {
+-	const { request, captured, execution } = options;
++	const { request, captured, execution, rethrowResolverErrors } = options;
+ 	let requestError = false;
+ 	const [body, init] = await createHandler({
+ 		schema: execution.schema,
+ 		execute: async (args) => {
+ 			const result = await execution.execute(args, captured);
++			if (rethrowResolverErrors) {
++				const thrown = result.errors?.map(thrownByResolver).find((error) => error !== void 0);
++				if (thrown !== void 0) throw thrown;
++			}
+ 			requestError = result.data === void 0 && Boolean(result.errors?.length);
+ 			return result;
+ 		},
+@@ -1326,6 +1334,7 @@ var GraphqlHttpFeature = class {
+ 		return entry.runtime;
+ 	}
+ 	createController() {
++		const rethrowResolverErrors = this.options.rethrowResolverErrors === true;
+ 		class GraphqlEndpointController {
+ 			async handle(req = (0, _zeltjs_core.request)()) {
+ 				const captured = (0, _zeltjs_core.captureContext)();
+@@ -1335,7 +1344,8 @@ var GraphqlHttpFeature = class {
+ 				return handleGraphqlHttpRequest({
+ 					request: req,
+ 					captured,
+-					execution: state.execution
++					execution: state.execution,
++					rethrowResolverErrors
+ 				});
+ 			}
+ 		}
+diff --git a/dist/index.d.cts b/dist/index.d.cts
+index 14413810f0c053ebedd9d5a280a602b21d194252..e60d0e250235bec716dca559e7ee2f6ca3e8a777 100644
+--- a/dist/index.d.cts
++++ b/dist/index.d.cts
+@@ -37,6 +37,12 @@ type GraphqlOptions = {
+   readonly resolvers: readonly GraphqlResolverClass[];
+   readonly name?: string;
+   readonly schema?: GqlSchemaRef;
++  /**
++   * Rethrow errors thrown by resolvers so the HTTP error handlers receive them, instead of
++   * returning them in the `errors` array. GraphQL errors and argument validation errors stay
++   * in the response.
++   */
++  readonly rethrowResolverErrors?: boolean;
+ };
+ type GraphqlChildOptions = HttpMountableFeatureModule;
+ export declare const graphql: (options: GraphqlOptions) => GraphqlChildOptions;
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 2759112745e821139bb2c24c583683b69e77b90d..d9978fe300d841aa57d385e56225ab1f75ae7fa2 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -37,6 +37,12 @@ type GraphqlOptions = {
+   readonly resolvers: readonly GraphqlResolverClass[];
+   readonly name?: string;
+   readonly schema?: GqlSchemaRef;
++  /**
++   * Rethrow errors thrown by resolvers so the HTTP error handlers receive them, instead of
++   * returning them in the `errors` array. GraphQL errors and argument validation errors stay
++   * in the response.
++   */
++  readonly rethrowResolverErrors?: boolean;
+ };
+ type GraphqlChildOptions = HttpMountableFeatureModule;
+ export declare const graphql: (options: GraphqlOptions) => GraphqlChildOptions;

@@ -31,8 +31,12 @@ export class TestSession {
     return new TestSession(http, cookie);
   }
 
+  request(query: string, variables: Record<string, unknown> = {}): Promise<Response> {
+    return graphqlRequest(this.http, query, variables, { cookie: this.cookie });
+  }
+
   async graphql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
-    const res = await graphqlRequest(this.http, query, variables, { cookie: this.cookie });
+    const res = await this.request(query, variables);
     const text = await res.text();
     const body: GraphqlResponse<T> = JSON.parse(text);
     if (body.errors !== undefined || body.data === undefined) {

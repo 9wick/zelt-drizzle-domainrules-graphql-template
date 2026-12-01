@@ -1,23 +1,8 @@
 import type { InputFailure } from 'domain-rules';
 
+import { Panic } from '../../shared/server-error';
+
 type Failure = { readonly step: string; readonly error: unknown };
-
-type PanicDetail = {
-  readonly kind: 'DOMAIN_REJECTED_VALIDATED_INPUT';
-  readonly issues: readonly { readonly path: string; readonly message: string }[];
-};
-
-/**
- * Thrown for states the program must never reach; nothing recovers from it. The message names only
- * the kind because GraphQL returns it to the client; the structured detail stays on the server.
- */
-export class Panic extends Error {
-  override readonly name = 'Panic';
-
-  constructor(readonly detail: PanicDetail) {
-    super(`Panic: ${detail.kind}`);
-  }
-}
 
 type IssuePath = InputFailure['error']['issues'][number]['path'];
 

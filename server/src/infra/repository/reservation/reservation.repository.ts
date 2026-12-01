@@ -13,7 +13,7 @@ import {
 import type { RoomId } from '../../../domain/room/room.model';
 import { DrizzleService } from '../../db/drizzle.service';
 import { reservations } from '../../db/schema';
-import { isExclusionViolation } from '../postgres-error';
+import { isExclusionViolation, toServerError } from '../../db/database-error';
 import type { SaveFailure } from '../save-failure';
 
 const NO_OVERLAP_CONSTRAINT = 'reservation_no_overlap';
@@ -95,7 +95,7 @@ export class ReservationRepository {
           step: 'save',
           error: { code: 'RESERVATION_OVERLAP', $constraint: NO_OVERLAP_CONSTRAINT },
         });
-      throw error;
+      throw toServerError(error, 'reservation.save');
     }
   }
 }

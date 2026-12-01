@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import * as v from 'valibot';
 
 import { type Room, type RoomId, RoomIdSchema, type room } from '../../../domain/room/room.model';
+import { toServerError } from '../../db/database-error';
 import { DrizzleService } from '../../db/drizzle.service';
 import { rooms } from '../../db/schema';
 
@@ -29,11 +30,15 @@ export class RoomRepository {
   ): Result.ResultAsync<void, never> {
     const { pre, next } = open(persistable);
     const values = { name: next.name, capacity: next.capacity };
-    if (pre === null) {
-      await this.db.client.insert(rooms).values({ id: next.id, ...values });
-    } else {
-      await this.db.client.update(rooms).set(values).where(eq(rooms.id, next.id));
+    try {
+      if (pre === null) {
+        await this.db.client.insert(rooms).values({ id: next.id, ...values });
+      } else {
+        await this.db.client.update(rooms).set(values).where(eq(rooms.id, next.id));
+      }
+      return Result.succeed();
+    } catch (error) {
+      throw toServerError(error, 'room.save');
     }
-    return Result.succeed();
   }
 }
