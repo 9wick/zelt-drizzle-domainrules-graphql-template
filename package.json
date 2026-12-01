@@ -1,0 +1,20 @@
+{
+  "name": "zelt-drizzle-domainrules-graphql-template",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "codegen": "pnpm --filter @app/server build && pnpm --filter @app/front codegen",
+    "build": "pnpm codegen && pnpm --filter @app/front build",
+    "test": "pnpm --filter @app/server test",
+    "ready": "pnpm build && vp check && pnpm test"
+  },
+  "devDependencies": {
+    "vite-plus": "1.8.0"
+  },
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "packageManager": "pnpm@10.26.0"
+}

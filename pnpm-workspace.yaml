@@ -1,0 +1,16 @@
+packages:
+  - server
+  - front
+
+onlyBuiltDependencies:
+  - '@swc/core'
+  - esbuild
+
+patchedDependencies:
+  '@zeltjs/graphql@0.15.0-canary.0': patches/@zeltjs__graphql@0.15.0-canary.0.patch
+
+# Optional native helpers pulled in by testcontainers; the Docker client works without them.
+ignoredBuiltDependencies:
+  - cpu-features
+  - protobufjs
+  - ssh2

@@ -1,0 +1,21 @@
+node_modules
+dist
+.zelt
+*.log
+*.local
+
+.env
+.env.*
+!.env.example
+
+.tmp/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# Generated from source by `pnpm codegen`
+server/src/generated/
+front/src/generated/
+front/src/routeTree.gen.ts

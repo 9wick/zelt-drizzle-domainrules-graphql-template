@@ -1,0 +1,13 @@
+diff --git a/dist/codegen.js b/dist/codegen.js
+index a2029b7b7cafcc74f6ff42484d21c133e9e3286a..7d6922a6fa3a83e5990a9c63740fb12ab5e3f97d 100644
+--- a/dist/codegen.js
++++ b/dist/codegen.js
+@@ -1498,7 +1498,7 @@ const getMethodTypeNames = async (classNode, methodName, checker, ts, baseReturn
+ 		returnTypeName,
+ 		parentTypeName: firstParam ? getNamedTypeFromTsType(checker.getTypeOfSymbol(firstParam), checker, ts) : void 0,
+ 		argsSchemaRef: extractGraphqlArgsRef(methodNode, classNode.getSourceFile(), ts),
+-		returnType: await enrichGraphqlTypeInfo(baseReturnType, tsReturnType, methodNode.type, {
++		returnType: await enrichGraphqlTypeInfo(baseReturnType, baseReturnType.kind === "promise" ? tsReturnType : unwrapPromiseType(tsReturnType, checker), baseReturnType.kind === "promise" ? methodNode.type : getPromiseInnerTypeNode(methodNode.type, ts) ?? methodNode.type, {
+ 			sourceFile: classNode.getSourceFile(),
+ 			checker,
+ 			ts,
