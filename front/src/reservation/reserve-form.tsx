@@ -5,7 +5,7 @@ import type { ReserveRoomMutationVariables } from '../generated/graphql/graphql'
 import { localInputToIso } from '../lib/datetime';
 import { textField } from '../lib/form';
 import { execute } from '../lib/graphql';
-import { reservationErrorMessages } from './reservation-errors';
+import { reservationErrorMessage } from './reservation-errors';
 import { ReserveRoomMutation } from './reservation.graphql';
 
 export function ReserveForm({ roomId }: { readonly roomId: string }) {
@@ -30,7 +30,7 @@ export function ReserveForm({ roomId }: { readonly roomId: string }) {
         await queryClient.invalidateQueries({ queryKey: ['my-reservations'] });
         return;
       case 'ReserveRoomFailure':
-        setMessage({ kind: 'error', text: reservationErrorMessages[result.error] });
+        setMessage({ kind: 'error', text: reservationErrorMessage(result.error) });
         return;
     }
   };

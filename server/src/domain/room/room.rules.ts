@@ -8,7 +8,10 @@ const adminManagesRooms = rule(room.onSave, {
   id: 'adminManagesRooms',
   description: '会議室を登録・変更できるのは管理者だけ',
   when: always,
-  check: ({ actor }) => (actor.role === 'admin' ? Result.succeed() : Result.fail('NOT_ADMIN')),
+  check: ({ actor }) =>
+    actor.role === 'admin'
+      ? Result.succeed()
+      : Result.fail({ code: 'NOT_ADMIN', $actorId: actor.id, $actorRole: actor.role }),
 });
 
 const roomIdAssigned = rule(room.onSave, {
@@ -30,7 +33,9 @@ export const roomRules = modelRules(room)
     fetch: async ({ input }, { findRoom }) => {
       const found = await findRoom(input.id);
       if (Result.isFailure(found)) return found;
-      return found.value === null ? Result.fail('ROOM_NOT_FOUND') : Result.succeed(found.value);
+      return found.value === null
+        ? Result.fail({ code: 'ROOM_NOT_FOUND', roomId: input.id })
+        : Result.succeed(found.value);
     },
   })
   .save(ruleset(adminManagesRooms).add(roomIdAssigned));

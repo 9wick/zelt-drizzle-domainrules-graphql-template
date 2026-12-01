@@ -26,14 +26,18 @@ const ownerOnly = rule(reservation.onSave, {
   check: ({ pre, actor }) =>
     pre === null || pre.reservedBy === actor.id || actor.role === 'admin'
       ? Result.succeed()
-      : Result.fail('NOT_RESERVATION_OWNER'),
+      : Result.fail({
+          code: 'NOT_RESERVATION_OWNER',
+          $reservedBy: pre.reservedBy,
+          $actorId: actor.id,
+        }),
 });
 
 const cancelledIsFinal = rule(reservation.onSave, {
   id: 'cancelledIsFinal',
   description: 'キャンセルした予約は変更できない',
   when: pre(isCancelled),
-  check: () => Result.fail('RESERVATION_CANCELLED'),
+  check: () => Result.fail({ code: 'RESERVATION_CANCELLED' }),
 });
 
 const periodIsValid = rule(reservation.onSave, {
@@ -41,14 +45,15 @@ const periodIsValid = rule(reservation.onSave, {
   description: '終了は開始より後',
   when: or(changed('startAt'), changed('endAt')),
   check: ({ next }) =>
-    next.startAt < next.endAt ? Result.succeed() : Result.fail('INVALID_PERIOD'),
+    next.startAt < next.endAt ? Result.succeed() : Result.fail({ code: 'INVALID_PERIOD' }),
 });
 
 const startsInFuture = rule(reservation.onSave, {
   id: 'startsInFuture',
   description: '過去の時間帯には予約できない',
   when: or(changed('startAt'), changed('endAt')),
-  check: ({ next, now }) => (next.startAt > now ? Result.succeed() : Result.fail('START_IN_PAST')),
+  check: ({ next, now }) =>
+    next.startAt > now ? Result.succeed() : Result.fail({ code: 'START_IN_PAST' }),
 });
 
 const roomExists = rule(reservation.onSave, {
@@ -59,7 +64,9 @@ const roomExists = rule(reservation.onSave, {
   check: async ({ next }, { findRoom }) => {
     const found = await findRoom(next.roomId);
     if (Result.isFailure(found)) return found;
-    return found.value === null ? Result.fail('ROOM_NOT_FOUND') : Result.succeed();
+    return found.value === null
+      ? Result.fail({ code: 'ROOM_NOT_FOUND', roomId: next.roomId })
+      : Result.succeed();
   },
 });
 
@@ -71,9 +78,14 @@ const withinCapacity = rule(reservation.onSave, {
   check: async ({ next }, { findRoom }) => {
     const found = await findRoom(next.roomId);
     if (Result.isFailure(found)) return found;
-    return found.value !== null && next.attendees <= found.value.capacity
+    if (found.value === null) return Result.fail({ code: 'ROOM_NOT_FOUND', roomId: next.roomId });
+    return next.attendees <= found.value.capacity
       ? Result.succeed()
-      : Result.fail('CAPACITY_EXCEEDED');
+      : Result.fail({
+          code: 'CAPACITY_EXCEEDED',
+          capacity: found.value.capacity,
+          attendees: next.attendees,
+        });
   },
 });
 
@@ -91,8 +103,12 @@ const noOverlap = rule(savedWithDefaults, {
   check: async ({ pre, next }, { findOverlappingReservations }) => {
     const found = await findOverlappingReservations(next.roomId, next.startAt, next.endAt);
     if (Result.isFailure(found)) return found;
-    return found.value.some((other) => other.id !== pre?.id)
-      ? Result.fail('RESERVATION_OVERLAP')
+    const conflicting = found.value.filter((other) => other.id !== pre?.id);
+    return conflicting.length > 0
+      ? Result.fail({
+          code: 'RESERVATION_OVERLAP',
+          $conflictingReservationIds: conflicting.map((other) => other.id),
+        })
       : Result.succeed();
   },
 });
@@ -127,7 +143,7 @@ export const reservationRules = modelRules(reservation)
       const found = await findReservation(input.id);
       if (Result.isFailure(found)) return found;
       return found.value === null
-        ? Result.fail('RESERVATION_NOT_FOUND')
+        ? Result.fail({ code: 'RESERVATION_NOT_FOUND', $reservationId: input.id })
         : Result.succeed(found.value);
     },
   })

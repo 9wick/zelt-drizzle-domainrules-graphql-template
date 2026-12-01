@@ -1,15 +1,15 @@
 # Code-first: 値が1つの文字列リテラルが enum にならず `String` になる
 
 - 対象: zeltjs/zelt `@zeltjs/graphql` 0.15.0-canary.0
-- 回避策: なし (`createRoom` の `error` が `String!` になっている)
+- 回避策: なし (`createRoom` の `error.code` が `String!` になっている)
 
 ## 再現
 
 ```ts
-type CreateRoomFailure = { readonly error: 'NOT_ADMIN' };
+type CreateRoomFailure = { readonly error: { readonly code: 'NOT_ADMIN' } };
 ```
 
-生成される SDL は `error: String!`。値が2つ以上 (`'NOT_ADMIN' | 'ROOM_NOT_FOUND'`) なら `enum CreateRoomFailureError` になる。
+生成される SDL では `code: String!` になる。値が2つ以上 (`'NOT_ADMIN' | 'ROOM_NOT_FOUND'`) なら `enum CreateRoomFailureError` になる。
 
 ## 期待
 

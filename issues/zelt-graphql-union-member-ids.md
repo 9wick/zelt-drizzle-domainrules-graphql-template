@@ -1,7 +1,7 @@
 # Code-first: union メンバーの中で `ID`・branded string・model 参照が使えない
 
 - 対象: zeltjs/zelt `@zeltjs/graphql` 0.15.0-canary.0
-- 回避策: command の成功値を `{ readonly id: string }` にしている (`server/src/api/graphql/command/command-result.ts`)
+- 回避策: command の成功値を `{ readonly id: string }` にし、エラーの詳細フィールドは `Unbranded` で brand を外している (`server/src/api/graphql/command/command-result.ts`)
 
 ## 再現
 

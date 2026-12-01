@@ -1,9 +1,11 @@
+import { Result } from '@praha/byethrow';
 import { inject } from '@zeltjs/core';
 import { args, Mutation, Resolver } from '@zeltjs/graphql';
 
 import { RoomUsecase } from '../../../usecase/room/room.usecase';
 import { currentActor } from '../actor';
 import type { CommandFailure, CommandSuccess } from './command-result';
+import { toPublicError } from './public-error';
 import { CreateRoomArgs, UpdateRoomArgs } from './room.args';
 
 // Zelt names GraphQL union members after these aliases, so each command declares its own pair.
@@ -21,11 +23,17 @@ export class RoomCommandResolver {
 
   @Mutation()
   createRoom(input = args(CreateRoomArgs)): Promise<CreateRoomResult> {
-    return this.rooms.createRoom(input, currentActor());
+    return Result.pipe(
+      this.rooms.createRoom(input, currentActor()),
+      Result.mapError(toPublicError),
+    );
   }
 
   @Mutation()
   updateRoom(input = args(UpdateRoomArgs)): Promise<UpdateRoomResult> {
-    return this.rooms.updateRoom(input, currentActor());
+    return Result.pipe(
+      this.rooms.updateRoom(input, currentActor()),
+      Result.mapError(toPublicError),
+    );
   }
 }

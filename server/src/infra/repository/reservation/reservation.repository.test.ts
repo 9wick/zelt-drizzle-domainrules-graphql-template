@@ -52,7 +52,10 @@ describe('ReservationRepository.save', () => {
 
     expect(await reservations.save(first.value.persistable)).toEqual(Result.succeed());
     expect(await reservations.save(second.value.persistable)).toEqual(
-      Result.fail({ step: 'save', error: 'RESERVATION_OVERLAP' }),
+      Result.fail({
+        step: 'save',
+        error: { code: 'RESERVATION_OVERLAP', $constraint: 'reservation_no_overlap' },
+      }),
     );
   });
 });

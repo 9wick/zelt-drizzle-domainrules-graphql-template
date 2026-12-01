@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { formatPeriod } from '../../lib/datetime';
 import { execute } from '../../lib/graphql';
-import { reservationErrorMessages } from '../../reservation/reservation-errors';
+import { reservationErrorMessage } from '../../reservation/reservation-errors';
 import {
   CancelReservationMutation,
   MyReservationsQuery,
@@ -36,7 +36,7 @@ function MyReservationsPage() {
         await queryClient.invalidateQueries();
         return;
       case 'CancelReservationFailure':
-        setError(reservationErrorMessages[result.error]);
+        setError(reservationErrorMessage(result.error));
         return;
     }
   };

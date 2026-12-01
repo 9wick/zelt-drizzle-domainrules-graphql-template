@@ -38,7 +38,11 @@ export const ReserveRoomMutation = graphql(`
         }
       }
       ... on ReserveRoomFailure {
-        error
+        error {
+          code
+          capacity
+          attendees
+        }
       }
     }
   }
@@ -54,7 +58,9 @@ export const CancelReservationMutation = graphql(`
         }
       }
       ... on CancelReservationFailure {
-        error
+        error {
+          code
+        }
       }
     }
   }

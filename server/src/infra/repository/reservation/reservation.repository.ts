@@ -67,7 +67,10 @@ export class ReservationRepository {
    */
   async save(
     persistable: Persistable<typeof reservation, 'create' | 'update'>,
-  ): Result.ResultAsync<void, SaveFailure<'RESERVATION_OVERLAP'>> {
+  ): Result.ResultAsync<
+    void,
+    SaveFailure<{ readonly code: 'RESERVATION_OVERLAP'; readonly $constraint: string }>
+  > {
     const { pre, next } = open(persistable);
     const values = {
       roomId: next.roomId,
@@ -88,7 +91,10 @@ export class ReservationRepository {
       return Result.succeed();
     } catch (error) {
       if (isExclusionViolation(error, NO_OVERLAP_CONSTRAINT))
-        return Result.fail({ step: 'save', error: 'RESERVATION_OVERLAP' });
+        return Result.fail({
+          step: 'save',
+          error: { code: 'RESERVATION_OVERLAP', $constraint: NO_OVERLAP_CONSTRAINT },
+        });
       throw error;
     }
   }

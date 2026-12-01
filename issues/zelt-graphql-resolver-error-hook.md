@@ -1,7 +1,7 @@
 # Resolver で投げた例外を記録・整形するフックがない
 
 - 対象: zeltjs/zelt `@zeltjs/graphql` 0.15.0-canary.0
-- 回避策: Panic のメッセージに入力値を含めない (`server/src/usecase/shared/command-error.ts`)
+- 回避策: `Panic` のメッセージには種類だけを書き、詳細は `detail` に構造化して持たせる (`server/src/usecase/shared/command-error.ts`)。ただし GraphQL 経由では `detail` を記録する場所がない
 
 ## 現状
 

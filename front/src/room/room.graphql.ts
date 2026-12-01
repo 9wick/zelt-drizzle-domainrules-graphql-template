@@ -40,7 +40,9 @@ export const CreateRoomMutation = graphql(`
         }
       }
       ... on CreateRoomFailure {
-        error
+        error {
+          code
+        }
       }
     }
   }

@@ -24,7 +24,9 @@ export function CreateRoomForm() {
         return;
       case 'CreateRoomFailure':
         setError(
-          result.error === 'NOT_ADMIN' ? '会議室を登録できるのは管理者だけです。' : result.error,
+          result.error.code === 'NOT_ADMIN'
+            ? '会議室を登録できるのは管理者だけです。'
+            : result.error.code,
         );
         return;
     }

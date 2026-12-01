@@ -71,7 +71,12 @@ describe('reservation rules', () => {
       input: { id: existing.id, title: 'Hijacked' },
       actor: stranger,
     });
-    expect(changed).toEqual(Result.fail({ step: 'ownerOnly', error: 'NOT_RESERVATION_OWNER' }));
+    expect(changed).toEqual(
+      Result.fail({
+        step: 'ownerOnly',
+        error: { code: 'NOT_RESERVATION_OWNER', $reservedBy: owner.id, $actorId: stranger.id },
+      }),
+    );
   });
 
   it('skips the capacity rule when neither attendees nor room change', async () => {

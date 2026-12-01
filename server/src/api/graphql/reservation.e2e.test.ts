@@ -6,7 +6,8 @@ import { app } from '../../app';
 import { graphqlRequest, TestSession } from '../../test/test-client';
 
 type Runtime = Awaited<ReturnType<typeof app.createRuntime>>;
-type CommandResult = { __typename: string; value?: { id: string }; error?: string };
+type CommandError = { code: string; capacity?: number | null; attendees?: number | null };
+type CommandResult = { __typename: string; value?: { id: string }; error?: CommandError };
 
 const HOUR = 60 * 60 * 1000;
 const at = (hoursFromNow: number): string => {
@@ -24,7 +25,9 @@ const CREATE_ROOM = /* GraphQL */ `
         }
       }
       ... on CreateRoomFailure {
-        error
+        error {
+          code
+        }
       }
     }
   }
@@ -52,7 +55,11 @@ const RESERVE_ROOM = /* GraphQL */ `
         }
       }
       ... on ReserveRoomFailure {
-        error
+        error {
+          code
+          capacity
+          attendees
+        }
       }
     }
   }
@@ -68,7 +75,9 @@ const CANCEL_RESERVATION = /* GraphQL */ `
         }
       }
       ... on CancelReservationFailure {
-        error
+        error {
+          code
+        }
       }
     }
   }
@@ -129,7 +138,10 @@ describe('meeting room reservations over GraphQL', () => {
       name: 'Orion',
       capacity: 4,
     });
-    expect(denied.createRoom).toEqual({ __typename: 'CreateRoomFailure', error: 'NOT_ADMIN' });
+    expect(denied.createRoom).toEqual({
+      __typename: 'CreateRoomFailure',
+      error: { code: 'NOT_ADMIN' },
+    });
 
     const created = await admin.graphql<{ createRoom: CommandResult }>(CREATE_ROOM, {
       name: 'Orion',
@@ -163,20 +175,20 @@ describe('meeting room reservations over GraphQL', () => {
   it('returns the rule that rejected the reservation as a typed error', async () => {
     expect(await reserve(bob, { startAt: at(0.5), endAt: at(1.5) })).toEqual({
       __typename: 'ReserveRoomFailure',
-      error: 'RESERVATION_OVERLAP',
+      error: { code: 'RESERVATION_OVERLAP', capacity: null, attendees: null },
     });
     expect(await reserve(bob, { startAt: at(2), endAt: at(3), attendees: 5 })).toMatchObject({
-      error: 'CAPACITY_EXCEEDED',
+      error: { code: 'CAPACITY_EXCEEDED', capacity: 4, attendees: 5 },
     });
     expect(await reserve(bob, { startAt: at(3), endAt: at(2) })).toMatchObject({
-      error: 'INVALID_PERIOD',
+      error: { code: 'INVALID_PERIOD' },
     });
     expect(
       await reserve(bob, {
         startAt: new Date(Date.now() - HOUR).toISOString(),
         endAt: new Date(Date.now() + HOUR).toISOString(),
       }),
-    ).toMatchObject({ error: 'START_IN_PAST' });
+    ).toMatchObject({ error: { code: 'START_IN_PAST' } });
   });
 
   it('lets only the owner cancel, and only once', async () => {
@@ -188,9 +200,9 @@ describe('meeting room reservations over GraphQL', () => {
         })
         .then((data) => data.cancelReservation);
 
-    expect(await cancel(bob)).toMatchObject({ error: 'NOT_RESERVATION_OWNER' });
+    expect(await cancel(bob)).toMatchObject({ error: { code: 'NOT_RESERVATION_OWNER' } });
     expect(await cancel(alice)).toMatchObject({ __typename: 'CancelReservationSuccess' });
-    expect(await cancel(alice)).toMatchObject({ error: 'RESERVATION_CANCELLED' });
+    expect(await cancel(alice)).toMatchObject({ error: { code: 'RESERVATION_CANCELLED' } });
 
     // The slot is free again once cancelled.
     expect(await reserve(bob, { startAt: at(4), endAt: at(5) })).toMatchObject({
