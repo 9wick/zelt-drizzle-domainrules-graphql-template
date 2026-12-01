@@ -1,42 +1,91 @@
 # zelt × drizzle × domain-rules × GraphQL template
 
-ビジネスルールを [domain-rules](https://github.com/9wick/domain-rules) で書き、それ以外の層はほぼ定型で済ませる Web サービスのテンプレートです。題材は会議室予約で、ユーザー登録からサインイン、会議室の登録、予約、キャンセルまでが動きます。
+Web サービスを作るときの基準にするテンプレートです。題材は会議室予約で、ユーザー登録から予約・キャンセルまでが実際に動きます。
 
-新しいサービスを作るときに手で書くのは、主に `server/src/domain` と `front/src` です。usecase / infra / api はこのリポジトリの形をなぞれば済むように揃えています。
+コードを読めば、どこに何を書くかはわかります。この README には、コードからは読み取りにくい「なぜこの形なのか」と「崩してはいけないこと」を書きます。
 
-## 構成
+## コンセプト
 
-| 役割     | 採用                                                                     |
-| -------- | ------------------------------------------------------------------------ |
-| サーバー | [Zelt](https://github.com/zeltjs/zelt) (`0.15.0-canary.0`)、Node.js      |
-| ドメイン | domain-rules、[byethrow](https://github.com/praha-inc/byethrow)、valibot |
-| DB       | PostgreSQL、Drizzle ORM                                                  |
-| API      | GraphQL (Zelt code-first)、query は `@zeltjs/graphql-drizzle`            |
-| 認証     | Better Auth (メールとパスワード、admin plugin)                           |
-| フロント | React、TanStack Router、TanStack Query、GraphQL Code Generator           |
-| ツール   | Vite+ (`vp check` は TS7 の tsrs で型検査)、pnpm workspace               |
+**サービスごとに考えるのはビジネスルールと画面だけにする。**
+
+サービスの違いのほとんどは、「何が許され、どんな状態になるべきか」というルールと、それを使う画面に現れます。そこで、ルールは [domain-rules](https://github.com/9wick/domain-rules) でモデルごとに一か所へ書きます。usecase・repository・API はルールを持たない定型の層にします。新しいサービスで頭を使う場所は `server/src/domain` と `front/src` に限られ、それ以外は既存の形をなぞれば済みます。
+
+## 大切にすること
+
+### ルールは domain にだけ書く
+
+「キャンセル済みの予約は変更できない」「定員を超えて予約できない」といった判断は、すべて `domain/<concept>/<concept>.rules.ts` に書きます。usecase に `if` で条件を書き足したくなったら、それはルールが足りていない合図です。
+
+ルールは操作ではなくモデルに付けます。予約の作成・変更・キャンセルは同じ ruleset を通り、どの API から呼んでも同じ不変条件が守られます。いつ適用するかは操作の種類ではなく、値の変化 (`when: changed('startAt')` など) で表します。
+
+domain は DB にも Zelt にも依存しません。外の情報が要るときは port として宣言し、実装は infra で注入します。そのため domain のテストは `provide.value` で値を渡すだけで書け、mock は要りません。
+
+### 同じ知識を二度書かない
+
+一か所に書いたものから、ほかの場所を導出します。
+
+| 元                               | 導出されるもの                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| domain の valibot スキーマ       | GraphQL の引数の検証と型                                                          |
+| ruleset と repository の失敗の型 | usecase の戻り値の型 → GraphQL のエラー enum → フロントのエラー表示の網羅チェック |
+| resolver の TypeScript の型      | GraphQL スキーマ (Zelt code-first) → フロントの型 (GraphQL Code Generator)        |
+| Drizzle の schema                | GraphQL の model と取得処理 (`@zeltjs/graphql-drizzle`)、マイグレーション         |
+| Better Auth の設定               | 認証テーブルの schema (`auth generate`)                                           |
+
+手で書き写すと、いつか片方だけが変わります。たとえば command ごとに「起こりうるエラー」を usecase で列挙すると、どのルールがいつ動くかという知識が ruleset の外に複製されます。このテンプレートではそれをしません (型の精度の課題は [issues/domain-rules-failure-narrowing.md](issues/domain-rules-failure-narrowing.md))。
+
+### 失敗はデータで返し、throw は panic にする
+
+起こりうる失敗はすべて byethrow の `Result` で返し、GraphQL では `XxxSuccess | XxxFailure` の union としてそのまま渡します。エラーコードは GraphQL の enum になるので、クライアントは何が起こりうるかを型で知り、すべてに対応したかを型検査で確かめられます。
+
+throw してよいのは、プログラムが到達してはいけない状態だけです。復帰は試みません。DB の接続断や、境界での検証を通った入力を domain が拒否した場合 (境界とドメインの食い違い) がこれに当たります。失敗を握りつぶして「動く」ようにすることもしません。
+
+### 境界で検証し、内側は信頼する
+
+外から来た値は、API の入り口で domain と同じスキーマにより検証します。ISO 文字列から時刻への変換のような整形も境界で行い、domain のスキーマは値を変えません。
+
+保存できるのは、すべてのルールを通過した証明 (`Persistable`) だけです。repository は `Persistable` 以外を受け取らないので、検証していない値を保存する道は型の上で存在しません。
+
+### 最後の正しさは DB が守る
+
+ルールは検証の時点の DB を読むので、同時に来たリクエストが両方とも通ることがあります。ルールの役目は、早くわかりやすい失敗を返すことです。正しさの最後の砦は DB の制約 (一意制約・排他制約) に置きます。repository は制約違反をルールと同じエラーコードに変えて返すので、呼び出し側の分岐は1つで済みます。
+
+### 書き込みと読み取りを分ける (CQRS)
+
+- **command** は domain を通して書き込み、対象の ID と結果だけを返します。
+- **query** は domain を通らず、Drizzle の schema から生成された model を使って読みます。手で書くのは「どの行を返すか」と計算フィールドだけです。
+
+書き込みのあと、画面は query で読み直します (TanStack Query の invalidate)。
+
+### 認証は作らない
+
+ユーザー登録・セッション・パスワードの扱いは Better Auth に任せ、自前では書きません。アプリが知るのは、middleware が Zelt の auth context に入れた「誰が操作しているか」だけで、それが domain の `actor` になります。認可 (誰が何をできるか) はビジネスルールなので domain に書きます。
+
+### 各ライブラリの流儀に従う
+
+ライブラリの設計に逆らう書き方をすると、テンプレートとして後から引き継ぐ人が迷います。
+
+- **Zelt.** 役割と依存は宣言 (`@Injectable`、`inject()`、`@Config`) で表し、本文には仕事の手順だけを書く。環境差は Config に、テストの差し替えは `onTest` / `configureTestDefaults` に集める。ファイル名は `名前.役割.ts` にする。ambient な context は `await` をまたがない (`captureContext()` で受け渡す) ので、ALS のない環境でもそのまま動く。
+- **domain-rules.** モデルごとに ruleset は1つ。ルールの失敗の意味付けはアプリが決め、値は文字列リテラルにする。保存は usecase が `Persistable` を repository に渡して行う。
+- **Drizzle / Better Auth.** schema とマイグレーションはツールに生成させ、生成物は手で直さない。GraphQL に出さない設定も、生成ファイルの外から付ける。
+
+### テストは契約を確かめる
+
+- **domain**: ルールの組み合わせを、DB なしの sociable なテストで確かめる。
+- **API**: 本物の PostgreSQL (testcontainers) と本物のマイグレーションに対し、サインアップしたセッションから GraphQL を呼ぶ e2e で確かめる。
+- **repository**: DB の制約のように、e2e では再現しにくい経路だけを個別に確かめる。
+
+mock は使いません。型やアーキテクチャで防げる誤りは、テストではなく型で防ぎます。
+
+## 依存の向き
 
 ```text
-server/src
-├── domain/          ビジネスルール。DB にも Zelt にも依存しない
-│   ├── domain.kit.ts          actor の型を決める
-│   └── <concept>/             <concept>.model.ts / .ports.ts / .rules.ts
-├── usecase/         domain を呼び、Persistable を保存し、Result を返す (定型)
-├── infra/
-│   ├── db/                    Drizzle の schema と接続、マイグレーションの元
-│   ├── repository/<concept>/  port の実装と保存 (domain <-> DB の変換だけ)
-│   ├── domain/                bind: rules と repository を結ぶ
-│   └── auth/                  Better Auth の生成と設定
-├── api/
-│   ├── auth/                  Better Auth と Zelt の auth context をつなぐ middleware
-│   ├── graphql/query/         読み取り。生成された model resolver を継承する
-│   └── graphql/command/       書き込み。usecase の Result をそのまま返す
-└── app.ts / node.ts           アプリの定義と Node での起動
-front/src
-├── routes/          TanStack Router のファイルルート
-├── <concept>/       GraphQL ドキュメントと画面部品
-└── lib/             GraphQL 実行、Better Auth クライアント
+api ──▶ usecase ──▶ domain
+ │         │          ▲
+ └────────▶ infra ────┘   (infra は domain の port を実装する)
 ```
+
+domain はどこにも依存しません。infra の `domain.service.ts` が ruleset と repository を `bind` で結び、usecase はそれを呼ぶだけです。
 
 ## 動かす
 
@@ -52,69 +101,8 @@ pnpm --filter @app/server dev                # http://localhost:3000
 pnpm --filter @app/front dev                 # http://localhost:5173 (/api と /graphql を server へ転送)
 ```
 
-`ADMIN_EMAILS` に書いたアドレスで登録したユーザーが管理者になり、会議室を登録できます。
+`ADMIN_EMAILS` に書いたアドレスで登録したユーザーが管理者になります。`pnpm ready` で、codegen・ビルド・`vp check` (フォーマット、lint、TS7 の型検査)・テストをまとめて実行します。
 
-検証は `pnpm ready` で一通り行います。codegen、ビルド、`vp check` (フォーマット、lint、型)、テストの順です。サーバーのテストは testcontainers で PostgreSQL を起動し、本物のマイグレーションを流してから動きます。
+## 既知の制約
 
-## リクエストの流れ
-
-### Command (書き込み)
-
-```text
-GraphQL mutation
-  → api/graphql/command/*.args.ts    domain の valibot スキーマで引数を検証
-  → *.command.resolver.ts            currentActor() と入力を usecase に渡す
-  → usecase                          domain.x.create / update → repository.save
-  → Result<{ id }, エラーコード>      そのまま GraphQL の union になる
-```
-
-mutation の戻り値は byethrow の `Result` の形をそのまま使います。
-
-```graphql
-union ReserveRoomResult = ReserveRoomSuccess | ReserveRoomFailure
-type ReserveRoomSuccess {
-  type: String!
-  value: ReserveRoomSuccessValue!
-} # value { id }
-type ReserveRoomFailure {
-  type: String!
-  error: ReserveRoomFailureError!
-} # enum
-```
-
-- エラーの型は ruleset と repository から導出します。usecase や resolver にエラーの一覧を書き直しません。ルールを足せば enum に値が増え、フロントの `Record<…FailureError, string>` が型エラーになって対応漏れがわかります。
-- throw は panic です。復帰しないものだけを投げます。domain の `step: 'input'` 失敗も panic にしています。API は domain と同じスキーマで検証し、項目をまたぐ制約は rule に書くので、ここに届くのは境界とドメインがずれたときだけです。
-- command は ID だけを返します。最新の状態は query で読み直します (フロントは TanStack Query の invalidate)。
-
-### Query (読み取り)
-
-`zelt build` が Drizzle の schema から model 型と resolver の土台 (`src/generated/drizzle-graphql.ts`) を生成します。手で書くのは root の `@Query` (どの行を返すか) と、計算フィールドだけです。Date や enum の列は `graphqlHidden` にして、`@ResolveField` で ISO 文字列や真偽値として公開します。
-
-### 並行実行
-
-`noOverlap` ルールは保存前に DB を読むので、同時に来た2件がどちらも通ることがあります。最後の守りは PostgreSQL の排他制約 (`drizzle/0001_reservation_no_overlap.sql`) です。repository は制約違反をルールと同じ `RESERVATION_OVERLAP` に変えて返します。`reservation.repository.test.ts` はルールを通過した2件を保存して、この経路を確かめています。
-
-## 機能を足すとき
-
-1. `domain/<concept>/` に model、port、rule、`modelRules` を書く。
-2. `infra/db/schema/` にテーブルを足し、`pnpm --filter @app/server db:generate` でマイグレーションを作る。
-3. `infra/repository/<concept>/` に port の実装と `save` を書き、`infra/domain/domain.service.ts` の `bind` に加える。
-4. `usecase/<concept>/` に `Result.pipe(domain 呼び出し, andThrough(save), mapError(toCommandError), map(id))` を書く。
-5. `api/graphql/command/` に args と resolver、`api/graphql/query/` に生成クラスを継承した resolver を書き、`graphql.endpoint.ts` に登録する。
-6. `pnpm codegen` のあと、`front/src/<concept>/` に GraphQL ドキュメントと画面を書く。
-
-## Zelt canary で回避している点
-
-`0.15.0-canary.0` で見つかった制約と、その回避策の場所です。upstream で直れば外せます。
-
-| 症状                                                                                        | 回避策                                            |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `Promise<A \| B>` を返す resolver で named union が認識されない                             | `patches/@zeltjs__graphql@0.15.0-canary.0.patch`  |
-| CLI が args スキーマを Node の素の `import()` で読み、拡張子なしの TS import を解決できない | `server/zelt.config.ts` の `schemaResolver` (tsx) |
-| args スキーマのモジュールは strip-only で読まれ、コンストラクタ引数プロパティを含められない | args を `*.args.ts` に分ける                      |
-| union メンバーの中に branded string、`ID`、model 参照を置けない                             | command の成功値は `{ id: String! }`              |
-| model のフィールドに文字列リテラルの union (enum) を置けない                                | `status` の代わりに `isCancelled: Boolean!`       |
-| エラーが1種類しかない command は enum ではなく `String` になる                              | なし (`createRoom` の `error`)                    |
-| GraphQL resolver の例外を記録するフックがない                                               | Panic のメッセージに値を含めない                  |
-
-Vite+ の oxc は TC39 標準デコレータをまだ変換しないため、テストとバンドルは `unplugin-swc` を通しています (`server/vite.config.ts`)。
+使っているライブラリの制約と、その回避策は [issues/](issues/README.md) に1件ずつまとめています。upstream で直ったら、回避策とファイルを一緒に消してください。
