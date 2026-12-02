@@ -7,6 +7,7 @@ import { DatabaseConfig } from './database.config';
 import * as schema from './schema';
 
 export type Database = PostgresJsDatabase<typeof schema>;
+export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 type DrizzleReady = { readonly client: Database; readonly sql: postgres.Sql };
 
 @Injectable()

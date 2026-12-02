@@ -9,6 +9,7 @@ import { app } from './app';
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 const nodeApp = await onNode(app, { prebuilt: zeltPrebuilt });
+await nodeApp.scheduler.startScheduler();
 
 serve(nodeApp.http, { port: Number(process.env['PORT'] ?? 3000) }, ({ port }) => {
   console.log(`Server listening on http://localhost:${port}`);

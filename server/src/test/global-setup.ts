@@ -2,13 +2,27 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
+import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import type { TestProject } from 'vite-plus/test/node';
 
 let container: StartedPostgreSqlContainer | undefined;
+let mailpit: StartedTestContainer | undefined;
 
-/** One disposable PostgreSQL with the real migrations applied, shared by every test file. */
+const SMTP_PORT = 1025;
+const MAILPIT_API_PORT = 8025;
+
+/**
+ * One disposable PostgreSQL with the real migrations applied, and one Mailpit that accepts mail
+ * over real SMTP so tests can read what was sent. Both are shared by every test file.
+ */
 export async function setup(project: TestProject): Promise<void> {
-  container = await new PostgreSqlContainer('postgres:17.2').start();
+  [container, mailpit] = await Promise.all([
+    new PostgreSqlContainer('postgres:17.2').start(),
+    new GenericContainer('axllent/mailpit:v1.33.1')
+      .withExposedPorts(SMTP_PORT, MAILPIT_API_PORT)
+      .withWaitStrategy(Wait.forHttp('/readyz', MAILPIT_API_PORT))
+      .start(),
+  ]);
   const url = container.getConnectionUri();
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   await migrate(drizzle(sql), { migrationsFolder: './drizzle' });
@@ -19,17 +33,24 @@ export async function setup(project: TestProject): Promise<void> {
     BETTER_AUTH_SECRET: 'test-secret-at-least-32-characters-long',
     BETTER_AUTH_URL: 'http://localhost',
     TRUSTED_ORIGINS: 'http://localhost',
-    ADMIN_EMAILS: 'admin@example.com',
+    ADMIN_EMAILS: 'admin@example.com,editor@example.com',
+    SMTP_URL: `smtp://${mailpit.getHost()}:${mailpit.getMappedPort(SMTP_PORT)}`,
+    MAIL_FROM: 'App <noreply@example.com>',
     NODE_ENV: 'development',
   });
+  project.provide(
+    'mailpitUrl',
+    `http://${mailpit.getHost()}:${mailpit.getMappedPort(MAILPIT_API_PORT)}`,
+  );
 }
 
 export async function teardown(): Promise<void> {
-  await container?.stop();
+  await Promise.all([container?.stop(), mailpit?.stop()]);
 }
 
 declare module 'vite-plus/test' {
   export interface ProvidedContext {
     readonly env: Readonly<Record<string, string>>;
+    readonly mailpitUrl: string;
   }
 }

@@ -10,4 +10,6 @@ for (const table of [user, session, account, verification]) table.meta({ graphql
 export * from './auth.schema';
 export * from './room.schema';
 export * from './reservation.schema';
+export * from './article.schema';
+export * from './outbox.schema';
 export * from './relations';
