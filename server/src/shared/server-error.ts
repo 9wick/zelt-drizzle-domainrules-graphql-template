@@ -16,6 +16,7 @@ type PanicDetail =
       readonly sqlstate: string;
       readonly constraint: string | undefined;
     } & Operation)
+  | { readonly kind: 'EVENT_TARGET_MISSING'; readonly eventId: string }
   | ({ readonly kind: 'UNCLASSIFIED' } & Operation);
 
 /** A bug: the program reached a state it must never reach. Retrying cannot help. */
@@ -31,7 +32,7 @@ export class Panic extends Error {
 }
 
 type TemporaryServerErrorDetail = {
-  readonly kind: 'DB_UNAVAILABLE' | 'DB_CONFLICT';
+  readonly kind: 'DB_UNAVAILABLE' | 'DB_CONFLICT' | 'MAIL_UNAVAILABLE';
   readonly code: string;
 } & Operation;
 

@@ -1,6 +1,6 @@
 # zelt × drizzle × domain-rules × GraphQL template
 
-Web サービスを作るときの基準にするテンプレートです。題材は会議室予約で、ユーザー登録から予約・キャンセルまでが実際に動きます。
+Web サービスを作るときの基準にするテンプレートです。題材は会議室予約で、ユーザー登録から予約・キャンセルまでが実際に動きます。ドメインイベントの例として、記事を公開すると管理者にメールが届く流れも入れています (サーバー側のみ)。
 
 コードを読めば、どこに何を書くかはわかります。この README には、コードからは読み取りにくい「なぜこの形なのか」と「崩してはいけないこと」を書きます。
 
@@ -76,6 +76,18 @@ throw する2種類も同じく構造化します。`detail` に何が起きた�
 
 ルールは検証の時点の DB を読むので、同時に来たリクエストが両方とも通ることがあります。ルールの役目は、早くわかりやすい失敗を返すことです。正しさの最後の砦は DB の制約 (一意制約・排他制約) に置きます。repository は制約違反をルールと同じエラーコードに変えて返すので、呼び出し側の分岐は1つで済みます。
 
+### 副作用はイベントとして記録し、保存のあとで配送する
+
+「記事が公開されたら管理者に知らせる」のように、状態の変化をきっかけにした副作用は、usecase で直接メールを送らずにドメインイベントにします。
+
+1. **いつ知らせるか** はルールなので domain に書きます。`emit` を ruleset に並べ、「下書きから公開になった」という値の変化を条件にします (`domain/article/article.rules.ts`)。イベントには ID だけを入れ、宛先や本文に要る値は配送する側で引きます。
+2. **記録** は保存と同じトランザクションで outbox テーブルに書きます (`ArticleRepository.save`)。保存が失敗すればイベントも残らず、保存が成功すればイベントは必ず残ります。保存の前や途中でメールを送ると、取り消せない副作用が保存の失敗と食い違います。
+3. **配送** は scheduler が outbox を読んで handler に渡します (`api/scheduler` → `usecase/event`)。行をロックしてから渡すので、複数のプロセスで動かしても同じイベントを同時に送りません。handler が失敗したイベントは未配送のまま残り、次の回に再送されます。
+
+配送は「少なくとも1回」です。送ったあと配送済みの記録に失敗すると、同じイベントがもう一度届きます。handler は outbox の ID を冪等キーとして使います (メールでは Message-ID)。
+
+イベントの型は `DomainEvent` で `bind` の結果から導出します (`AppEvent`)。`emit` を足すと型が広がり、`DomainEventDispatcher` の switch が handler の書き漏れを型検査で知らせます。
+
 ### 書き込みと読み取りを分ける (CQRS)
 
 - **command** は domain を通して書き込み、対象の ID と結果だけを返します。
@@ -98,7 +110,7 @@ throw する2種類も同じく構造化します。`detail` に何が起きた�
 ### テストは契約を確かめる
 
 - **domain**: ルールの組み合わせを、DB なしの sociable なテストで確かめる。
-- **API**: 本物の PostgreSQL (testcontainers) と本物のマイグレーションに対し、サインアップしたセッションから GraphQL を呼ぶ e2e で確かめる。
+- **API**: 本物の PostgreSQL と Mailpit (testcontainers) と本物のマイグレーションに対し、サインアップしたセッションから GraphQL を呼ぶ e2e で確かめる。送ったメールは Mailpit の API で読んで確かめる。
 - **repository**: DB の制約のように、e2e では再現しにくい経路だけを個別に確かめる。
 
 mock は使いません。型やアーキテクチャで防げる誤りは、テストではなく型で防ぎます。
@@ -119,7 +131,7 @@ Node.js 24 以上、pnpm、Docker が必要です。
 
 ```bash
 pnpm install
-pnpm db:up                                   # compose.yaml の PostgreSQL
+pnpm db:up                                   # compose.yaml の PostgreSQL と Mailpit
 cp server/.env.example server/.env           # BETTER_AUTH_SECRET を埋める
 pnpm --filter @app/server db:migrate
 pnpm codegen                                 # GraphQL スキーマと型、Drizzle の model を生成
@@ -127,7 +139,7 @@ pnpm --filter @app/server dev                # http://localhost:3000
 pnpm --filter @app/front dev                 # http://localhost:5173 (/api と /graphql を server へ転送)
 ```
 
-`ADMIN_EMAILS` に書いたアドレスで登録したユーザーが管理者になります。`pnpm ready` で、codegen・ビルド・`vp check` (フォーマット、lint、TS7 の型検査)・テストをまとめて実行します。
+`ADMIN_EMAILS` に書いたアドレスで登録したユーザーが管理者になります。開発中にアプリが送ったメールは Mailpit (http://localhost:8025) で読めます。`pnpm ready` で、codegen・ビルド・`vp check` (フォーマット、lint、TS7 の型検査)・テストをまとめて実行します。
 
 ## 既知の制約
 

@@ -3,8 +3,10 @@ import { graphql } from '@zeltjs/graphql';
 
 import { RequireSessionMiddleware } from '../auth/require-session.middleware';
 
+import { ArticleCommandResolver } from './command/article.command.resolver';
 import { ReservationCommandResolver } from './command/reservation.command.resolver';
 import { RoomCommandResolver } from './command/room.command.resolver';
+import { ArticleQueryResolver } from './query/article.query.resolver';
 import { ReservationQueryResolver } from './query/reservation.query.resolver';
 import { RoomQueryResolver } from './query/room.query.resolver';
 
@@ -19,8 +21,10 @@ export const graphqlEndpoint = http({
       resolvers: [
         RoomQueryResolver,
         ReservationQueryResolver,
+        ArticleQueryResolver,
         RoomCommandResolver,
         ReservationCommandResolver,
+        ArticleCommandResolver,
       ],
     }),
   ],
