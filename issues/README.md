@@ -10,5 +10,5 @@
 | [zelt-graphql-discriminated-union.md](zelt-graphql-discriminated-union.md)   | zeltjs/zelt (`@zeltjs/graphql`) | エラーの union を1つの型に平らにする                                 |
 | [zelt-graphql-model-enum-field.md](zelt-graphql-model-enum-field.md)         | zeltjs/zelt (`@zeltjs/graphql`) | `isCancelled: Boolean!`                                              |
 | [zelt-graphql-single-literal-enum.md](zelt-graphql-single-literal-enum.md)   | zeltjs/zelt (`@zeltjs/graphql`) | なし                                                                 |
-| [zelt-graphql-resolver-error-hook.md](zelt-graphql-resolver-error-hook.md)   | zeltjs/zelt (`@zeltjs/graphql`) | Panic のメッセージは種類だけ、詳細は `detail` に構造化               |
+| [zelt-graphql-resolver-error-hook.md](zelt-graphql-resolver-error-hook.md)   | zeltjs/zelt (`@zeltjs/graphql`) | `patches/`                                                           |
 | [domain-rules-failure-narrowing.md](domain-rules-failure-narrowing.md)       | 9wick/domain-rules              | なし                                                                 |

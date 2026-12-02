@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   '@zeltjs/graphql@0.15.0-canary.0':
-    hash: d27ee54a556112d68864177844deffacd642d6fe43b1f184e6039cc9a8005f3e
+    hash: 5ad5583a1aa9567c997106a2279bb1b39eebd11329053f53b013203c2da3b2e8
     path: patches/@zeltjs__graphql@0.15.0-canary.0.patch
 
 importers:
@@ -76,10 +76,10 @@ importers:
         version: 0.15.0-canary.0(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))
       '@zeltjs/graphql':
         specifier: 0.15.0-canary.0
-        version: 0.15.0-canary.0(patch_hash=d27ee54a556112d68864177844deffacd642d6fe43b1f184e6039cc9a8005f3e)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3)
+        version: 0.15.0-canary.0(patch_hash=5ad5583a1aa9567c997106a2279bb1b39eebd11329053f53b013203c2da3b2e8)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3)
       '@zeltjs/graphql-drizzle':
         specifier: 0.15.0-canary.0
-        version: 0.15.0-canary.0(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/db@0.15.0-canary.0(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3)))(@zeltjs/graphql@0.15.0-canary.0(patch_hash=d27ee54a556112d68864177844deffacd642d6fe43b1f184e6039cc9a8005f3e)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3))(drizzle-metadata@0.0.1(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0)))(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0))
+        version: 0.15.0-canary.0(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/db@0.15.0-canary.0(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3)))(@zeltjs/graphql@0.15.0-canary.0(patch_hash=5ad5583a1aa9567c997106a2279bb1b39eebd11329053f53b013203c2da3b2e8)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3))(drizzle-metadata@0.0.1(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0)))(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0))
       '@zeltjs/validator-valibot':
         specifier: 0.15.0-canary.0
         version: 0.15.0-canary.0(@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@6.0.3)))(@zeltjs/openapi@0.15.0-canary.0(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(typescript@6.0.3))(valibot@1.5.0(typescript@6.0.3))
@@ -6310,16 +6310,16 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  '@zeltjs/graphql-drizzle@0.15.0-canary.0(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/db@0.15.0-canary.0(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3)))(@zeltjs/graphql@0.15.0-canary.0(patch_hash=d27ee54a556112d68864177844deffacd642d6fe43b1f184e6039cc9a8005f3e)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3))(drizzle-metadata@0.0.1(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0)))(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0))':
+  '@zeltjs/graphql-drizzle@0.15.0-canary.0(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/db@0.15.0-canary.0(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3)))(@zeltjs/graphql@0.15.0-canary.0(patch_hash=5ad5583a1aa9567c997106a2279bb1b39eebd11329053f53b013203c2da3b2e8)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3))(drizzle-metadata@0.0.1(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0)))(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0))':
     dependencies:
       '@zeltjs/cli': 0.15.0-canary.0(typescript@6.0.3)
       '@zeltjs/core': 0.15.0-canary.0(typescript@6.0.3)
       '@zeltjs/db': 0.15.0-canary.0(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))
-      '@zeltjs/graphql': 0.15.0-canary.0(patch_hash=d27ee54a556112d68864177844deffacd642d6fe43b1f184e6039cc9a8005f3e)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3)
+      '@zeltjs/graphql': 0.15.0-canary.0(patch_hash=5ad5583a1aa9567c997106a2279bb1b39eebd11329053f53b013203c2da3b2e8)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3)
       drizzle-metadata: 0.0.1(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@4.2.0))
       drizzle-orm: 0.45.4(kysely@0.29.9)(postgres@4.2.0)
 
-  '@zeltjs/graphql@0.15.0-canary.0(patch_hash=d27ee54a556112d68864177844deffacd642d6fe43b1f184e6039cc9a8005f3e)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3)':
+  '@zeltjs/graphql@0.15.0-canary.0(patch_hash=5ad5583a1aa9567c997106a2279bb1b39eebd11329053f53b013203c2da3b2e8)(@zeltjs/cli@0.15.0-canary.0(typescript@6.0.3))(@zeltjs/core@0.15.0-canary.0(typescript@6.0.3))(graphql@17.1.0)(typescript@6.0.3)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@zeltjs/cli': 0.15.0-canary.0(typescript@6.0.3)
