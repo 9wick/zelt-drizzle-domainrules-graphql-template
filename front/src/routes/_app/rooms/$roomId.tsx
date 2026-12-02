@@ -10,23 +10,23 @@ import { RoomQuery } from '../../../room/room.graphql';
 export const roomQueryOptions = (id: string) =>
   queryOptions({
     queryKey: ['room', id],
-    queryFn: () => execute(RoomQuery, { id }),
+    queryFn: async () => {
+      const { room } = await execute(RoomQuery, { id });
+      if (room === null) throw notFound();
+      return room;
+    },
   });
 
 export const Route = createFileRoute('/_app/rooms/$roomId')({
-  loader: async ({ context, params }) => {
-    const data = await context.queryClient.ensureQueryData(roomQueryOptions(params.roomId));
-    if (data.room === null) throw notFound();
-  },
+  loader: ({ context, params }) =>
+    context.queryClient.query({ ...roomQueryOptions(params.roomId), staleTime: 'static' }),
   component: RoomPage,
 });
 
 function RoomPage() {
   const { roomId } = Route.useParams();
-  const { data } = useSuspenseQuery(roomQueryOptions(roomId));
+  const { data: room } = useSuspenseQuery(roomQueryOptions(roomId));
   const [now] = useState(Date.now);
-  if (data.room === null) return null;
-  const room = data.room;
   const upcoming = room.reservations
     .filter((r) => !r.isCancelled && Date.parse(r.endAt) > now)
     .toSorted((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));

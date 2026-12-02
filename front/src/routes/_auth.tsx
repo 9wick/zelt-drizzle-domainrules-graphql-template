@@ -5,7 +5,10 @@ import { sessionQueryOptions } from '../auth/session';
 /** Sign-in and sign-up pages; a signed-in user goes straight to the app. */
 export const Route = createFileRoute('/_auth')({
   beforeLoad: async ({ context }) => {
-    const session = await context.queryClient.ensureQueryData(sessionQueryOptions);
+    const session = await context.queryClient.query({
+      ...sessionQueryOptions,
+      staleTime: 'static',
+    });
     if (session !== null) throw redirect({ to: '/' });
   },
   component: () => (

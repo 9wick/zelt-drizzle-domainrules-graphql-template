@@ -11,7 +11,7 @@ export const roomsQueryOptions = queryOptions({
 });
 
 export const Route = createFileRoute('/_app/')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(roomsQueryOptions),
+  loader: ({ context }) => context.queryClient.query({ ...roomsQueryOptions, staleTime: 'static' }),
   component: RoomsPage,
 });
 
