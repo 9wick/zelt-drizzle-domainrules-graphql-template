@@ -15,7 +15,10 @@ import { UnauthenticatedError } from '../lib/graphql';
 /** Everything behind sign-in. */
 export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ context }) => {
-    const session = await context.queryClient.ensureQueryData(sessionQueryOptions);
+    const session = await context.queryClient.query({
+      ...sessionQueryOptions,
+      staleTime: 'static',
+    });
     if (session === null) throw redirect({ to: '/login' });
     return { user: session.user };
   },

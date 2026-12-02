@@ -16,7 +16,8 @@ const myReservationsQueryOptions = queryOptions({
 });
 
 export const Route = createFileRoute('/_app/my-reservations')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(myReservationsQueryOptions),
+  loader: ({ context }) =>
+    context.queryClient.query({ ...myReservationsQueryOptions, staleTime: 'static' }),
   component: MyReservationsPage,
 });
 
